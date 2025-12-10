@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bus Booking App</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+    <div class="container">
+
+        <!-- Search Panel -->
+        <div class="card">
+            <h2>Find Buses</h2>
+            <div class="row">
+                <input id="from" type="text" placeholder="From" />
+                <input id="to" type="text" placeholder="To" />
+                <button onclick="searchBuses()">Search</button>
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div id="results" class="card" style="display:none;">
+            <h3>Available Buses</h3>
+            <div id="busList"></div>
+        </div>
+
+        <!-- Seat Select -->
+        <div id="seats" class="card" style="display:none;">
+            <h3>Select Seats</h3>
+            <div id="seatGrid" class="grid"></div>
+            <button id="proceedBtn" onclick="proceedBooking()">Proceed</button>
+        </div>
+
+        <!-- Summary -->
+        <div id="summary" class="card" style="display:none;">
+            <h3>Booking Summary</h3>
+            <p id="sumText"></p>
+            <button onclick="alert('Booking Confirmed!')">Pay Now</button>
+        </div>
+
+    </div>
+
+    <script src="data.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
+body {
+    font-family: Arial;
+    background: #f2f2f2;
+}
+
+.container {
+    max-width: 450px;
+    margin: auto;
+    padding: 15px;
+}
+
+.card {
+    background: #fff;
+    padding: 15px;
+    border-radius: 10px;
+    margin-top: 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+
+.row {
+    display: flex;
+    gap: 10px;
+}
+
+input {
+    flex: 1;
+    padding: 10px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+}
+
+button {
+    background: #007bff;
+    color: white;
+    padding: 10px 14px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+button:hover {
+    opacity: .8;
+}
+
+.bus {
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    margin-bottom: 10px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+
+.seat {
+    padding: 10px;
+    text-align: center;
+    border-radius: 6px;
+    cursor: pointer;
+    background: #eee;
+}
+
+.selected {
+    background: #4caf50;
+    color: #fff;
+}
+
+.booked {
+    background: #b71c1c;
+    color: white;
+    pointer-events: none;
+}
+const buses = [
+    {
+        id: 1,
+        operator: "BlueLine Travels",
+        from: "Delhi",
+        to: "Jaipur",
+        depart: "08:00",
+        arrive: "12:30",
+        price: 599,
+        seats: [0,0,1,0, 0,1,0,0, 0,0,0,1, 1,0,0,0] 
+    },
+    {
+        id: 2,
+        operator: "City Express",
+        from: "Delhi",
+        to: "Jaipur",
+        depart: "10:30",
+        arrive: "14:00",
+        price: 799,
+        seats: [0,0,0,0, 1,0,0,1, 0,1,0,0, 0,0,0,1]
+    }
+];
+let selectedBus = null;
+let selectedSeats = [];
+
+function searchBuses() {
+    const f = document.getElementById("from").value.trim().toLowerCase();
+    const t = document.getElementById("to").value.trim().toLowerCase();
+
+    const list = buses.filter(b => 
+        b.from.toLowerCase() === f &&
+        b.to.toLowerCase() === t
+    );
+
+    const busBox = document.getElementById("busList");
+    busBox.innerHTML = "";
+
+    if (list.length === 0) {
+        busBox.innerHTML = "<p>No buses found.</p>";
+    } else {
+        list.forEach(b => {
+            busBox.innerHTML += `
+                <div class="bus" onclick="selectBus(${b.id})">
+                    <b>${b.operator}</b><br>
+                    ${b.from} → ${b.to}<br>
+                    ${b.depart} - ${b.arrive}<br>
+                    Price: ₹${b.price}
+                </div>
+            `;
+        });
+    }
+
+    document.getElementById("results").style.display = "block";
+}
+
+function selectBus(id) {
+    selectedBus = buses.find(b => b.id === id);
+    selectedSeats = [];
+
+    const grid = document.getElementById("seatGrid");
+    grid.innerHTML = "";
+
+    selectedBus.seats.forEach((st, i) => {
+        grid.innerHTML += `
+            <div class="seat ${st === 1 ? "booked" : ""}"
+                 onclick="toggleSeat(${i})">
+                ${i+1}
+            </div>
+        `;
+    });
+
+    document.getElementById("seats").style.display = "block";
+}
+
+function toggleSeat(i) {
+    const seat = document.querySelectorAll(".seat")[i];
+
+    if (seat.classList.contains("selected")) {
+        seat.classList.remove("selected");
+        selectedSeats = selectedSeats.filter(s => s !== i+1);
+    } else {
+        seat.classList.add("selected");
+        selectedSeats.push(i+1);
+    }
+}
+
+function proceedBooking() {
+    if (selectedSeats.length === 0) {
+        alert("Please select at least one seat");
+        return;
+    }
+
+    const total = selectedSeats.length * selectedBus.price;
+
+    document.getElementById("sumText").innerHTML = `
+        Operator: ${selectedBus.operator}<br>
+        Route: ${selectedBus.from} → ${selectedBus.to}<br>
+        Seats: ${selectedSeats.join(", ")}<br>
+        Total: ₹${total}
+    `;
+
+    document.getElementById("summary").style.display = "block";
+}
